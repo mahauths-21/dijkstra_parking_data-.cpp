@@ -1,0 +1,158 @@
+#include <iostream>
+#include <unordered_map>
+#include <set>
+#include <vector>
+#include <queue>
+#include <climits>
+using namespace std;
+
+class ParkingSystem {
+private:
+    // Area -> Available parking spots
+    unordered_map<string, set<int>> parkingMap;
+
+    // Graph: node -> (neighbor, distance)
+    unordered_map<int, vector<pair<int, int>>> graph;
+
+public:
+    // Add parking spot
+    void addSpot(string area, int spotID) {
+        parkingMap[area].insert(spotID);
+    }
+
+    // Occupy spot
+    void occupySpot(string area, int spotID) {
+        if (parkingMap[area].find(spotID) != parkingMap[area].end()) {
+            parkingMap[area].erase(spotID);
+            cout << "Spot " << spotID << " occupied in " << area << endl;
+        } else {
+            cout << "Spot not available!\n";
+        }
+    }
+
+    // Free spot
+    void freeSpot(string area, int spotID) {
+        parkingMap[area].insert(spotID);
+        cout << "Spot " << spotID << " is now free in " << area << endl;
+    }
+
+    // Add edge (road)
+    void addEdge(int u, int v, int w) {
+        graph[u].push_back({v, w});
+        graph[v].push_back({u, w});
+    }
+
+    // 🔥 Dijkstra Algorithm to find nearest spot
+    int findNearestSpot(int src, string area) {
+        unordered_map<int, int> dist;
+
+        // Initialize distances
+        for (auto &node : graph) {
+            dist[node.first] = INT_MAX;
+        }
+
+        // Min heap
+        priority_queue<pair<int,int>, vector<pair<int,int>>, greater<>> pq;
+
+        dist[src] = 0;
+        pq.push({0, src});
+
+        while (!pq.empty()) {
+            auto current = pq.top();
+            pq.pop();
+
+            int d = current.first;
+            int u = current.second;
+
+            for (auto &nbr : graph[u]) {
+                int v = nbr.first;
+                int w = nbr.second;
+
+                if (dist[v] > d + w) {
+                    dist[v] = d + w;
+                    pq.push({dist[v], v});
+                }
+            }
+        }
+
+        // Find nearest available spot
+        int minDist = INT_MAX;
+        int bestSpot = -1;
+
+        if (parkingMap.find(area) == parkingMap.end()) {
+            cout << "Area not found!\n";
+            return -1;
+        }
+
+        for (int spot : parkingMap[area]) {
+            if (dist[spot] < minDist) {
+                minDist = dist[spot];
+                bestSpot = spot;
+            }
+        }
+
+        if (bestSpot == -1) {
+            cout << "No available spots!\n";
+        } else {
+            cout << "Nearest available spot in " << area << ": "
+                 << bestSpot << " (Distance: " << minDist << ")\n";
+        }
+
+        return bestSpot;
+    }
+
+    // Display available spots
+    void showAvailable(string area) {
+        if (parkingMap[area].empty()) {
+            cout << "No available spots in " << area << endl;
+            return;
+        }
+
+        cout << "Available spots in " << area << ": ";
+        for (int s : parkingMap[area]) {
+            cout << s << " ";
+        }
+        cout << endl;
+    }
+};
+
+// ✅ MAIN FUNCTION (IMPORTANT)
+int main() {
+    ParkingSystem ps;
+
+    // Add parking spots
+    ps.addSpot("BlockA", 1);
+    ps.addSpot("BlockA", 2);
+    ps.addSpot("BlockA", 3);
+
+    ps.addSpot("BlockB", 10);
+    ps.addSpot("BlockB", 11);
+
+    // Create campus graph
+    ps.addEdge(0, 1, 4);
+    ps.addEdge(0, 2, 2);
+    ps.addEdge(1, 3, 5);
+    ps.addEdge(2, 3, 1);
+    ps.addEdge(3, 10, 3);
+    ps.addEdge(3, 11, 6);
+
+    // Show spots
+    ps.showAvailable("BlockA");
+
+    // Occupy a spot
+    ps.occupySpot("BlockA", 2);
+
+    // Show again
+    ps.showAvailable("BlockA");
+
+    // Find nearest spot from location 0
+    ps.findNearestSpot(0, "BlockA");
+
+    // Free spot
+    ps.freeSpot("BlockA", 2);
+
+    // Final check
+    ps.showAvailable("BlockA");
+
+    return 0;
+}
